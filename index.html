@@ -994,7 +994,7 @@ V.life = S => {
   }
   draw();
   return { next() { if (step >= total - 1) return false; step++; draw();
-      if (step >= N * 2) ding(); else if (step % 2 === 1) { whoosh(); later(() => sfx("scream"), 200); } else pop(); return true; },
+      if (step >= N * 2) ding(); return true; },   // 換說法時不播音效，讓學生只聽老師怎麼說
     back() { if (!step) return false; step--; draw(); return true; } };
 };
 
