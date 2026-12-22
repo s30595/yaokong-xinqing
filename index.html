@@ -934,7 +934,7 @@ function meterFree(S) {
 V.life = S => {
   const N = S.items.length, total = N * 2 + 1, pk = S.items.map(() => ({ calm: 0, loud: 0 }));
   function verdict(gi) { const k = pk[gi]; if (!k.calm || !k.loud) return "";
-    return k.loud - k.calm >= 2 ? `${k.calm} 格 → ${k.loud} 格：情緒音量變大了！` : `${k.calm} 格 → ${k.loud} 格：差不多也沒關係，哪一種說法比較誇張？`; }
+    return k.loud > k.calm ? `${k.calm} 格 → ${k.loud} 格：情緒音量變大了！` : `${k.calm} 格 → ${k.loud} 格：${k.loud === k.calm ? "一樣" : "變小了"}也沒關係，哪一種說法比較誇張？`; }
   function draw() {
     const gi = Math.min(Math.floor(step / 2), N - 1), st = step >= N * 2 ? 2 : step % 2, it = S.items[gi];
     const pan = (side, lab, show) => `<div class="card lpan" data-s="${side}" style="${show ? "" : "visibility:hidden"}"><div class="lab">${lab}</div>
@@ -1023,7 +1023,7 @@ V.volgame = (S, L) => {
     else if (stg === 1) {
       box = `<div class="q">② 影響之後：同一位同學，現在幾格？</div>${meterHTML(A, "f", 190, 80, B, !anim1)}
         <div class="mval">${A ? A + " 格" : (B ? `<span style="font-size:30px;color:var(--muted)">虛線是影響之前的 ${B} 格</span>` : "")}</div>
-        ${A ? `<div class="verdict" style="color:${A - B >= 2 ? "var(--ok)" : "var(--muted)"}">影響之前 ${B} 格 → 影響之後 ${A} 格：${A - B >= 2 ? "你的情緒音量變大了！" : A - B === 1 ? "差 1 格，算差不多" : A === B ? "差不多" : "變小了"}<div style="font-size:32px;color:var(--muted);margin-top:6px">接著找一找：它有沒有用字、圖、聲？</div></div>` : ""}
+        ${A ? `<div class="verdict" style="color:${A > B ? "var(--ok)" : "var(--muted)"}">影響之前 ${B} 格 → 影響之後 ${A} 格：${A > B ? "你的情緒音量變大了！" : A === B ? "一樣" : "變小了"}<div style="font-size:32px;color:var(--muted);margin-top:6px">接著找一找：它有沒有用字、圖、聲？</div></div>` : ""}
         <div style="margin-top:16px"><button class="btn solid" id="go2">③ 找出它用了什麼 ▶</button></div>`;
     } else box = `<div class="q">③ 找線索：點字、圖、聲（也可以點貼文）</div>
         <div class="slots">${["w", "p", "s"].map(k => { const got = r.f.includes(k), used = it.uses.includes(k);
@@ -1054,8 +1054,8 @@ V.volgame = (S, L) => {
   function refl(it, r) {
     const B = one(r.b), A = one(r.a); if (!B || !A) return "";
     let t = "";
-    if (it.uses.length && A - B < 2) t = `你的格數沒有明顯變大，但它還是用了${it.uses.map(k => UL[k]).join("、")}想把情緒音量調大——別人可能會被影響喔！`;
-    else if (!it.uses.length && A - B >= 2) t = "你的格數變大了，但這則沒有用字、圖、聲——可能是事情本身讓你在意，每個人感覺不一樣。";
+    if (it.uses.length && A <= B) t = `你的格數沒有變大，但它還是用了${it.uses.map(k => UL[k]).join("、")}想把情緒音量調大——別人可能會被影響喔！`;
+    else if (!it.uses.length && A > B) t = "你的格數變大了，但這則沒有用字、圖、聲——可能是事情本身讓你在意，每個人感覺不一樣。";
     return t ? `<div style="font-size:32px;margin-top:12px;color:#5A4A2A;background:#FFF9DB;border-radius:16px;padding:10px 18px">💡 ${t}</div>` : "";
   }
   function toAfter() { stg = 1; draw(false); hitPhone(); const p = DATA.posts[items[ii].after]; whoosh(); if (p.snd) later(() => sfx(p.snd), 220); }
