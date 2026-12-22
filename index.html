@@ -271,6 +271,23 @@ img { -webkit-user-drag: none; }
 .meter i.f, .meter i.g { animation: barup .38s cubic-bezier(.3,1.7,.5,1) both; animation-delay: calc(var(--d) * 70ms); }
 .meter i.gh { border-style: dashed; border-color: #ADB5BD; background: #F1F3F5; }
 .meter.still i { animation: none; }
+/* 三種方法：只有字／只有圖／只有聲 */
+.solo { position: absolute; inset: 0; overflow: hidden; }
+.solo.w { background: #fff; display: grid; place-items: center; padding: 30px; }
+.solo.w .st { font-size: 62px; font-weight: bold; line-height: 1.5; white-space: pre-line; color: #111; text-align: center; }
+.solo.p i { position: absolute; inset: 0; background: center/cover; }
+.solo.p.shake i { inset: -14px; animation: jit .6s ease-in-out infinite; }
+.solo.p.red::after { content: ""; position: absolute; inset: 0; background: rgba(217,4,41,.55); mix-blend-mode: multiply; }
+.solo.p.red i { filter: contrast(1.25) saturate(1.3); }
+.solo.p.zoom i { background-size: 330% auto; background-position: 27% 34%; }
+.solo.s { background: #16181D; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 60px; cursor: pointer; }
+.solo.s .spkr { font-size: 170px; line-height: 1; font-family: "Segoe UI Emoji", sans-serif; }
+.solo.s .bars { display: flex; gap: 14px; align-items: center; height: 200px; }
+.solo.s .bars i { width: 16px; height: 200px; border-radius: 8px; background: var(--key); transform: scaleY(.08); }
+.solo.s.on .bars i { animation: wav .5s ease-in-out 6 alternate; --h: .3; }
+.solo.s.on.big .bars i { animation: wav .22s ease-in-out 14 alternate; --h: 1; }
+.solo.s .bars i:nth-child(3n) { animation-delay: .07s !important; } .solo.s .bars i:nth-child(3n+1) { animation-delay: .14s !important; }
+@keyframes wav { from { transform: scaleY(.08); } to { transform: scaleY(var(--h)); } }
 .exlab { font-size: 28px; color: var(--muted); margin-top: 16px; }
 .exrow { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
 .ex { display: inline-flex; align-items: center; gap: 8px; font-size: 28px; padding: 4px 16px; border-radius: 999px; background: #FFF4E6; border: 3px solid #FFD8A8; }
@@ -279,11 +296,6 @@ img { -webkit-user-drag: none; }
 .ex { cursor: pointer; transition: transform .15s, background .2s; }
 .ex:hover { transform: translateY(-2px); }
 .ex.on { background: var(--key); border-color: var(--key); color: #fff; }
-.post.fx-red .title { background: #D90429 !important; color: #fff; border: 4px solid #FFD400; padding: 8px 16px; border-radius: 14px; }
-.post.fx-shake .stg, .post.fx-shake .media { animation: jit .6s ease-in-out infinite; }
-.post.fx-zoom, .post.fx-zoom .media { background-size: 260% auto !important; background-position: 50% 38% !important; }
-.fxbub { position: absolute; z-index: 9; font-size: 130px; left: 50%; top: 40%; translate: -50% -50%; pointer-events: none; animation: fxb 1.4s ease-out forwards; font-family: "Segoe UI Emoji", sans-serif; }
-@keyframes fxb { 0% { scale: .3; opacity: 0; } 20% { scale: 1.25; opacity: 1; } 35% { scale: 1; } 80% { opacity: 1; } 100% { scale: 1.1; opacity: 0; } }
 .ios { position: absolute; left: 0; right: 0; top: 200px; display: flex; flex-direction: column; align-items: center; gap: 50px; }
 .pick { position: relative; display: flex; align-items: center; gap: 10px; height: 450px; padding: 0 40px; background: #fff; border-radius: 40px; box-shadow: var(--shadow); }
 .pick .band { position: absolute; left: 24px; right: 24px; top: 180px; height: 90px; border-radius: 22px; background: #F1F3F5; }
@@ -466,18 +478,25 @@ try { ST = Object.assign(ST, JSON.parse(localStorage.getItem(KEY) || "{}")); } c
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch (e) {} };
 
 /* ---------- 音效、朗讀 ---------- */
-let AC = null, OUT = null, REV = null, VOICE = null;
+let AC = null, OUT = null, REV = null, RG = null, COMP = null, VOICE = null;
 function ac() {
   if (!AC) {
     AC = new (window.AudioContext || window.webkitAudioContext)();
     const comp = AC.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4; comp.connect(AC.destination);
-    OUT = AC.createGain(); OUT.connect(comp);
+    COMP = comp; OUT = AC.createGain(); OUT.connect(comp);
     const len = AC.sampleRate * 1.8, ir = AC.createBuffer(2, len, AC.sampleRate);
     for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
-    REV = AC.createConvolver(); REV.buffer = ir; const rg = AC.createGain(); rg.gain.value = .3; REV.connect(rg); rg.connect(comp);
+    REV = AC.createConvolver(); REV.buffer = ir; const rg = AC.createGain(); rg.gain.value = .3; REV.connect(rg); rg.connect(comp); RG = rg;
   }
   if (AC.state === "suspended") AC.resume();
   return AC;
+}
+/* 停掉正在播的聲音：換下一個音效前先安靜，才不會疊在一起 */
+function hush() {
+  if (!AC) return;
+  [OUT, RG].forEach(g => g.gain.setTargetAtTime(0, AC.currentTime, .02));
+  OUT = AC.createGain(); OUT.connect(COMP);
+  const r = AC.createConvolver(); r.buffer = REV.buffer; REV = r; RG = AC.createGain(); RG.gain.value = .3; REV.connect(RG); RG.connect(COMP);
 }
 /* 接到輸出（wet＝殘響比例） */
 function out(node, wet = 0) { node.connect(OUT); if (wet) { const w = AC.createGain(); w.gain.value = wet; node.connect(w); w.connect(REV); } }
@@ -553,6 +572,29 @@ function sfx(n) {
       for (let k = 0; k < 7; k++) noise(.06, .2, 3000 + Math.random() * 3000, 1500, "bandpass", .2 + Math.random() * .8, .3, 4);
     } else if (n === "ding") {     // 新聞快報的叮咚
       [[659, 0], [523, .32], [587, .64], [392, .96], [392, 1.5], [587, 1.82], [659, 2.14], [523, 2.46]].forEach(([f, d]) => bell(f, 1.1, .12, d));
+    /* ---- 短劇常見的音效 ---- */
+    } else if (n === "soft") {     // 平平的：輕輕的音樂盒
+      [523, 659, 784, 659, 587, 523].forEach((f, k) => tone(f, .9, "sine", .14, k * .42, .3));
+    } else if (n === "sting") {    // 登—登—登！
+      [[0, .26], [.34, .26], [.68, 1.6]].forEach(([d, l], k) => { (k < 2 ? [98, 147, 196] : [78, 156, 220, 311]).forEach(f => brass(f, l, .08, d)); tone(k < 2 ? 98 : 78, l, "sine", .4, d, .3, 45); noise(.12, .35, 900, 120, "lowpass", d, .3); });
+    } else if (n === "heart") {    // 心跳：越跳越快
+      let d = 0; for (let k = 0; k < 7; k++) { const gap = .85 - k * .07;
+        tone(130, .16, "triangle", .5, d, .08, 55); noise(.07, .3, 420, 90, "lowpass", d, .05);
+        tone(110, .2, "triangle", .36, d + gap * .32, .08, 48); noise(.07, .2, 340, 80, "lowpass", d + gap * .32, .05); d += gap; }
+    } else if (n === "tense") {    // 緊張倒數：滴答越來越快＋弦音往上爬
+      let d = 0; for (let k = 0; d < 3; k++) { tone(k % 2 ? 1500 : 2000, .05, "square", .09, d, .15); d += Math.max(.1, .5 - k * .045); }
+      [[165, 880], [175, 932]].forEach(([f1, f2]) => { const o = a.createOscillator(), lp = a.createBiquadFilter(), g = a.createGain();
+        o.type = "sawtooth"; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + 3.2); lp.type = "lowpass"; lp.frequency.value = 2400;
+        g.gain.setValueAtTime(.004, t); g.gain.exponentialRampToValueAtTime(.12, t + 3.2); g.gain.linearRampToValueAtTime(.0001, t + 3.5);
+        o.connect(lp); lp.connect(g); out(g, .3); o.start(t); o.stop(t + 3.6); });
+    } else if (n === "thunder") {  // 打雷：劈啪一聲＋長長的轟隆
+      noise(.16, .8, 6000, 900, "highpass", 0, .5); noise(.3, .8, 3500, 300, "lowpass", .06, .5);
+      noise(3, .9, 700, 60, "lowpass", .18, .5); noise(1.8, .9, 700, 180, "lowpass", .8, .5); noise(1.8, .7, 600, 150, "lowpass", 1.7, .5); tone(75, 2, "sine", .3, .2, .4, 32);
+    } else if (n === "sad") {      // 悲傷音樂：慢慢的鋼琴
+      [[440, 0], [523, .55], [659, 1.1], [587, 1.9], [523, 2.45], [494, 3], [440, 3.7]].forEach(([f, d]) => { tone(f, 1.5, "triangle", .15, d, .5); tone(f * 2, .8, "sine", .035, d, .5); });
+      [[110, 0], [165, 0], [147, 1.9], [175, 1.9], [165, 3], [110, 3.7]].forEach(([f, d]) => tone(f, 2, "triangle", .09, d, .4));
+    } else if (n === "slam") {     // 咻——轟！
+      noise(.55, .5, 300, 5000, "bandpass", 0, .3, 2); tone(170, 1.2, "sine", .36, .52, .4, 30); tone(240, .3, "triangle", .18, .52, .3, 60); noise(1.3, .45, 2200, 80, "lowpass", .52, .5);
     }
   } catch (e) {}
 }
@@ -970,41 +1012,59 @@ V.beforeAfter = S => {
   return { next() { if (step >= 3) return false; states[step](); step++; return true; }, back() { if (!step) return false; step--; undo[step](); return true; } };
 };
 
-/* 點「常見的例子」：手機換回平平的貼文，只加上這一招 */
+/* 三種方法：手機裡一次只放一樣東西——字只有字、圖只有圖、聲只有聲 */
+const photoOf = id => DATA.posts[id].photo;
+function soloHTML(it, loud) {
+  if (it.k === "w") return `<div class="solo w"><div class="st">${loud ? it.lt : it.ct}</div></div>`;
+  if (it.k === "p") return `<div class="solo p ${loud ? "shake" : ""}"><i style="background-image:url('${photoOf(loud ? it.loud : it.calm)}')"></i></div>`;
+  return `<div class="solo s"><div class="spkr">🔊</div><div class="bars">${"<i></i>".repeat(9)}</div></div>`;
+}
+/* 播聲音：先停掉前一個，手機上的音波跟著跳 */
+function playSolo(n) {
+  hush(); sfx(n);
+  const el = view.querySelector(".solo.s"); if (!el) return;
+  el.classList.remove("on"); void el.offsetWidth; el.classList.toggle("big", n !== "soft"); el.classList.add("on");
+}
 function showEx(it, x, chip) {
   view.querySelectorAll(".ex").forEach(e => e.classList.toggle("on", e === chip));
   const sc = view.querySelector(".phone .screen"); if (!sc) return;
-  sc.innerHTML = postHTML(it.calm); sc.closest(".phone").dataset.id = "";
-  const post = sc.querySelector(".post"), bgEl = post.classList.contains("th") ? post.querySelector(".media") : post;
-  const loudPhoto = DATA.posts[it.loud].photo;
-  if (it.k === "w") { post.querySelector(".title").innerHTML = x[3]; post.classList.add("fx-red"); pop(); }
-  else if (it.k === "p") {
-    if (x[3] === "pick" || x[3] === "zoom") bgEl.style.backgroundImage = `url('${loudPhoto}')`;
-    if (x[3] !== "pick") post.classList.add("fx-" + x[3]);
+  if (it.k === "s") { playSolo(x[2]); return x[2]; }
+  sc.innerHTML = soloHTML(it, false);
+  if (it.k === "w") { sc.querySelector(".st").innerHTML = x[3]; pop(); }
+  else {
+    const el = sc.querySelector(".solo");
+    if (x[3] === "pick" || x[3] === "zoom") el.querySelector("i").style.backgroundImage = `url('${photoOf(it.loud)}')`;
+    if (x[3] !== "pick") el.classList.add(x[3]);
     x[3] === "shake" ? whoosh() : pop();
-  } else { sfx(x[2]); const b = document.createElement("div"); b.className = "fxbub"; b.textContent = x[0]; sc.appendChild(b); }
-  sc.classList.remove("hit"); void sc.offsetWidth; sc.classList.add("hit");
+  }
+  hitPhone();
 }
 V.amp = S => {
-  let ti = Math.floor(step / 2), loud = step % 2 === 1;
-  const play = () => { hitPhone(); whoosh(); const p = DATA.posts[S.items[ti].loud]; later(() => p.snd && S.items[ti].k === "s" ? sfx(p.snd) : pop(), 200); };
+  let ti = Math.floor(step / 2), loud = step % 2 === 1, last = "soft";
+  const LAB = { w: "看字怎麼變", p: "看圖怎麼變", s: "聽聽看" }, NM = { w: "字", p: "圖", s: "聲音" };
+  function play() {
+    const it = S.items[ti];
+    if (it.k === "s") { last = loud ? it.snd : "soft"; playSolo(last); }
+    else { hush(); if (loud) { hitPhone(); whoosh(); later(pop, 200); } }
+  }
   function draw() {
     const it = S.items[ti];
     view.innerHTML = `<div class="scene" style="animation:none"><div class="ttl" style="left:760px;text-align:left;top:100px;font-size:56px">${S.title}</div>
       <div class="tabs" style="left:760px;justify-content:flex-start;top:190px">${S.items.map((x, i) => `<span class="${i === ti ? "on" : ""}" data-i="${i}" style="font-size:40px;padding:6px 40px">${x.name}</span>`).join("")}</div>
-      ${phone(loud ? it.loud : it.calm, 170, 110)}
-      <div class="ampbox" style="top:310px"><button class="btn ${loud ? "solid" : ""}" id="tog" style="font-size:46px">${loud ? "放大 ⇄ 平平" : "平平 ⇄ 放大"}</button>
-        <div class="card" style="margin-top:28px">${loud ? `<b style="color:var(--key)">${it.name}：</b>${it.say}${spk(it.say)}` : "這是平平的版本。<br>你幾格？"}</div>
-        ${loud && it.ex ? `<div class="exlab">常見的例子（點一下，看貼文怎麼變${it.k === "s" ? "、聽聽看" : ""}）：</div><div class="exrow">${it.ex.map((x, xi) => `<span class="ex ${x[2] ? "snd" : ""}" data-n="${xi}"><i>${x[0]}</i>${x[1]}</span>`).join("")}</div>` : ""}
-        <div style="margin-top:22px">${meterHTML(0, "g", loud ? 150 : 200)}</div></div></div>`;
-    view.querySelectorAll(".tabs span").forEach(t => t.onclick = () => { ti = +t.dataset.i; loud = false; step = ti * 2; draw(); });
-    view.querySelector("#tog").onclick = () => { loud = !loud; step = ti * 2 + (loud ? 1 : 0); draw(); if (loud) play(); };
-    view.querySelectorAll(".ex").forEach(e => e.onclick = () => showEx(it, it.ex[+e.dataset.n], e));
+      <div class="phone" style="left:170px;top:110px"><div class="screen">${soloHTML(it, loud)}</div></div>
+      <div class="ampbox" style="top:290px"><button class="btn ${loud ? "solid" : ""}" id="tog" style="font-size:46px">${loud ? "放大 ⇄ 平平" : "平平 ⇄ 放大"}</button>
+        <div class="card" style="margin-top:24px">${loud ? `<b style="color:var(--key)">${it.name}：</b>${it.say}${spk(it.say)}` : `這是平平的${NM[it.k]}。<br>你幾格？`}</div>
+        ${loud && it.ex ? `<div class="exlab">常見的例子（點一下，${LAB[it.k]}）：</div><div class="exrow">${it.ex.map((x, xi) => `<span class="ex ${x[2] ? "snd" : ""} ${it.k === "s" && x[2] === it.snd ? "on" : ""}" data-n="${xi}"><i>${x[0]}</i>${x[1]}</span>`).join("")}</div>` : ""}
+        <div style="margin-top:20px">${meterHTML(0, "g", loud ? 150 : 200)}</div></div></div>`;
+    view.querySelectorAll(".tabs span").forEach(t => t.onclick = () => { ti = +t.dataset.i; loud = false; step = ti * 2; draw(); play(); });
+    view.querySelector("#tog").onclick = () => { loud = !loud; step = ti * 2 + (loud ? 1 : 0); draw(); play(); };
+    view.querySelectorAll(".ex").forEach(e => e.onclick = () => { last = showEx(it, it.ex[+e.dataset.n], e) || last; });
+    if (it.k === "s") view.querySelector(".phone").onclick = () => playSolo(last);
     view.querySelectorAll(".ampbox .meter i").forEach(i => i.onclick = () => { meterSnd(+i.dataset.v); setMeter(view.querySelector(".ampbox"), +i.dataset.v, "g"); });
   }
   draw();
-  return { next() { if (step >= S.items.length * 2 - 1) return false; step++; ti = Math.floor(step / 2); loud = step % 2 === 1; draw(); if (loud) play(); return true; },
-    back() { if (!step) return false; step--; ti = Math.floor(step / 2); loud = step % 2 === 1; draw(); return true; } };
+  return { next() { if (step >= S.items.length * 2 - 1) { hush(); return false; } step++; ti = Math.floor(step / 2); loud = step % 2 === 1; draw(); play(); return true; },
+    back() { if (!step) { hush(); return false; } step--; ti = Math.floor(step / 2); loud = step % 2 === 1; draw(); play(); return true; } };
 };
 
 /* 音量偵探：每一則三關 */
