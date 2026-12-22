@@ -984,7 +984,7 @@ V.life = S => {
     const gi = Math.min(Math.floor(step / 2), N - 1), st = step >= N * 2 ? 2 : step % 2, it = S.items[gi];
     const pan = (side, lab, show) => `<div class="card lpan" data-s="${side}" style="${show ? "" : "visibility:hidden"}"><div class="lab">${lab}</div>
       <img src="assets/img/${it[side].img}.jpg"><div class="lsay">${it[side].say}${spk(it[side].say)}</div>${meterHTML(pk[gi][side], "f", 120, 54, 0, true)}
-      <div class="n">${pk[gi][side] ? pk[gi][side] + " 格" : "請一位同學點：你幾格？"}</div></div>`;
+      <div class="n">${pk[gi][side] ? pk[gi][side] + " 格" : "你幾格？"}</div></div>`;
     view.innerHTML = `<div class="scene" style="animation:none"><div class="ttl" style="top:70px;font-size:56px">${S.title}</div>
       <div class="tabs">${S.items.map((x, i) => `<span class="${i === gi ? "on" : ""}" data-i="${i}">${x.t}</span>`).join("")}</div>
       <div class="life2">${pan("calm", "平平地說", true)}<div style="align-self:center;font-size:80px;color:var(--key)">→</div>${pan("loud", "被「調大」地說", st >= 1)}</div>
@@ -1089,10 +1089,10 @@ V.volgame = (S, L) => {
     const pid = stg >= 1 ? it.after : it.calm;
     let box = "";
     const B = one(r.b), A = one(r.a);
-    if (stg === 0) box = `<div class="q">① 影響之前（原始版）：請一位同學來點，你幾格？</div>${meterHTML(B, "f", 190, 80, 0, !anim1)}
+    if (stg === 0) box = `<div class="q">① 影響之前（原始版）：你幾格？</div>${meterHTML(B, "f", 190, 80, 0, !anim1)}
         <div class="mval">${B ? B + " 格" : ""}</div><div style="margin-top:10px"><button class="btn solid ${B ? "pulse" : ""}" id="go1">看後來的版本 ▶</button></div>`;
     else if (stg === 1) {
-      box = `<div class="q">② 影響之後：同一位同學，現在幾格？</div>${meterHTML(A, "f", 190, 80, B, !anim1)}
+      box = `<div class="q">② 影響之後：現在幾格？</div>${meterHTML(A, "f", 190, 80, B, !anim1)}
         <div class="mval">${A ? A + " 格" : (B ? `<span style="font-size:30px;color:var(--muted)">虛線是影響之前的 ${B} 格</span>` : "")}</div>
         ${A ? `<div class="verdict" style="color:${A > B ? "var(--ok)" : "var(--muted)"}">影響之前 ${B} 格 → 影響之後 ${A} 格：${A > B ? "你的情緒音量變大了！" : A === B ? "一樣" : "變小了"}<div style="font-size:32px;color:var(--muted);margin-top:6px">接著找一找：它有沒有用字、圖、聲？</div></div>` : ""}
         <div style="margin-top:16px"><button class="btn solid" id="go2">③ 找出它用了什麼 ▶</button></div>`;
@@ -1197,7 +1197,7 @@ V.verify = (S, L) => {
   function draw(anim) {
     const id = ids[pi], p = DATA.posts[id], r = rec(id), ok = r.ans.length === 3, good = p.check.every(c => c[1]);
     let box = "";
-    if (stg === 0) box = `<div class="q">請一位同學來點：看到這個，你幾格？要不要按暫停？</div>${meterHTML(rate, "f", 220, 80, 0, !anim1)}<div class="mval">${rate ? rate + " 格" + (rate >= 4 ? "：很大聲，先按暫停！" : "") : ""}</div>
+    if (stg === 0) box = `<div class="q">看到這個，你幾格？要不要按暫停？</div>${meterHTML(rate, "f", 220, 80, 0, !anim1)}<div class="mval">${rate ? rate + " 格" + (rate >= 4 ? "：很大聲，先按暫停！" : "") : ""}</div>
         <div style="margin-top:10px;display:flex;gap:20px"><button class="btn solid ${rate >= 4 ? "pulse" : ""}" id="pz">✋ 按暫停</button><button class="btn" id="skip">直接查一查 ▶</button></div>`;
     else if (stg === 1) box = `<div class="q">① 手離開螢幕　② 做我的冷靜方法</div><div style="display:flex;gap:60px;align-items:center;margin:40px 0 0 40px"><div class="breath">準備</div><div class="txt" style="font-size:40px">跟著圓圈<br>深呼吸 3 次</div></div><div style="margin-top:60px"><button class="btn" id="skip">③ 用檢查卡查一查 ▶</button></div>`;
     else box = `<div class="q" style="margin-bottom:16px">③ 檢查卡：看線索，打勾或打叉</div>
@@ -1259,12 +1259,12 @@ V.swgame = (S, L) => {
   function draw(anim) {
     const id = ids[pi], p = DATA.posts[id], r = ST.sw[id];
     let box = "";
-    if (stg === 0) box = `<div class="q">請一位同學來點：看完你幾格？要不要按換台？</div>${meterHTML(rate, "f", 200, 80, 0, !anim1)}<div class="mval">${rate ? rate + " 格" : ""}</div>
+    if (stg === 0) box = `<div class="q">看完，你幾格？要不要按換台？</div>${meterHTML(rate, "f", 200, 80, 0, !anim1)}<div class="mval">${rate ? rate + " 格" : ""}</div>
         <div style="margin-top:16px"><button class="btn solid pulse" id="sw" style="font-size:50px;padding:16px 60px">🔄 換台</button></div>`;
     else if (stg === 1) { const pool = ST.picks.length ? ST.picks : DATA.ideas.map((_, i) => i);
       box = `<div class="q">② 換一件事（從我們選的事情裡轉一個）</div><div class="wheel">${pool.map(i => `<span data-i="${i}" class="${i === pickI ? "hit" : ""}">${DATA.ideaE[i]} ${DATA.ideas[i]}</span>`).join("")}</div>
         <div style="margin-top:26px;display:flex;gap:20px;align-items:center">${pickI < 0 ? '<button class="btn solid" id="spin">轉一個</button>' : `<div class="timer" style="width:150px;height:150px;font-size:54px;border-width:10px" id="t30">30</div><div class="txt" style="font-size:36px">真的去做 30 秒</div><button class="btn" id="go3">③ 再量一次 ▶</button>`}</div>`; }
-    else box = `<div class="q">③ 再量一次：同一位同學，現在幾格？</div>${meterHTML(rate2, "f", 180, 76, rate, !anim1)}<div class="mval">${rate2 ? (rate ? `${rate} 格 → ${rate2} 格${rate2 < rate ? "，變小了！" : ""}` : rate2 + " 格") : ""}</div>
+    else box = `<div class="q">③ 再量一次：現在幾格？</div>${meterHTML(rate2, "f", 180, 76, rate, !anim1)}<div class="mval">${rate2 ? (rate ? `${rate} 格 → ${rate2} 格${rate2 < rate ? "，變小了！" : ""}` : rate2 + " 格") : ""}</div>
         <div class="q" style="margin-top:18px;font-size:42px">要告訴大人嗎？</div>
         ${r ? `<div class="verdict">${p.face ? `<img src="${faceImg(p.face)}" style="width:56px;vertical-align:middle"> ` : ""}${TELL[p.tell]}｜${p.why}</div>` : `<div class="okbtns"><button data-v="yes">要</button><button data-v="no">先不用</button></div>`}`;
     setView(`<div class="scene" ${anim ? "" : 'style="animation:none"'}>
